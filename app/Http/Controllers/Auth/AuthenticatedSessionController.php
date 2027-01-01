@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Property;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,8 +15,13 @@ class AuthenticatedSessionController extends Controller
     /**
      * Display the login view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
+        $slug = $request->query('property');
+        if (is_string($slug) && Property::where('slug', $slug)->where('status', 'approved')->exists()) {
+            $request->session()->put('booking.return_slug', $slug);
+        }
+
         return view('auth.login');
     }
 
@@ -29,6 +35,12 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         $request->session()->forget('url.intended');
+
+        $slug = $request->session()->pull('booking.return_slug');
+        if ($request->user()->role === 'tenant' && is_string($slug)
+            && Property::where('slug', $slug)->where('status', 'approved')->exists()) {
+            return redirect()->route('properties.show', $slug);
+        }
 
         return redirect()->route($request->user()->accountRoute());
     }

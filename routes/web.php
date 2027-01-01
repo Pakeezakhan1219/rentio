@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LandlordAccountController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Auth;
 
 use App\Http\Controllers\Frontend\PropertyController as FrontendPropertyController;
@@ -36,6 +37,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/properties', [FrontendPropertyController::class, 'index'])
     ->name('properties.index');
 
+Route::get('/properties/{slug}/quote', [FrontendPropertyController::class, 'quote'])
+    ->middleware('throttle:60,1')->name('properties.quote');
+
 Route::get('/properties/{slug}', [FrontendPropertyController::class, 'show'])
     ->name('properties.show');
 
@@ -55,6 +59,9 @@ Route::middleware(['auth', 'tenant'])->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('/notifications/{notification}', [NotificationController::class, 'update'])->name('notifications.update');
+
     
     Route::get('/dashboard', function () {
     /** @var \App\Models\User $user */

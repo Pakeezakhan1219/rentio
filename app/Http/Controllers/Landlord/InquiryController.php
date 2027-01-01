@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Landlord;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
+use App\Notifications\RentalActivity;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class InquiryController extends Controller
 {
@@ -25,19 +28,29 @@ class InquiryController extends Controller
         $inquiry->load(['property', 'user']);
 
         if ($inquiry->status === 'new') {
-            $inquiry->update(['status' => 'read']);
+            $inquiry->newQuery()->whereKey($inquiry->id)->where('status', 'new')->update(['status' => 'read']);
+            $inquiry->refresh();
         }
 
         return view('landlord.inquiries.show', compact('inquiry'));
     }
 
-    public function update(Inquiry $inquiry)
+    public function update(Request $request, Inquiry $inquiry)
     {
         $this->authorizeOwner($inquiry);
 
-        $inquiry->update(['status' => 'replied']);
+        $validated = $request->validate(['response' => 'required|string|max:2000']);
 
-        return back()->with('success', 'Inquiry marked as replied.');
+        DB::transaction(function () use ($inquiry, $validated) {
+            $inquiry = Inquiry::whereKey($inquiry->id)->lockForUpdate()->firstOrFail();
+            $inquiry->update([...$validated, 'status' => 'replied']);
+            $inquiry->user->notify(new RentalActivity(
+                'The landlord replied to your inquiry about '.$inquiry->property->title.'.',
+                route('inquiries.index'),
+            ));
+        });
+
+        return back()->with('success', 'Your reply has been sent.');
     }
 
     private function authorizeOwner(Inquiry $inquiry): void

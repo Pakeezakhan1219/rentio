@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -48,6 +50,14 @@ class Property extends Model
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
         ];
+    }
+
+    protected function city(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => Str::title(trim((string) $value)),
+            set: fn ($value) => Str::title(trim((string) $value)),
+        );
     }
 
     // Landlord who owns the property

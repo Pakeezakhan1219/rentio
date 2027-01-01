@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Landlord;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Services\BookingService;
 use Illuminate\Http\Request;
 
 class BookingController extends Controller
@@ -28,7 +29,7 @@ class BookingController extends Controller
         return view('landlord.bookings.show', compact('booking'));
     }
 
-    public function update(Request $request, Booking $booking)
+    public function update(Request $request, Booking $booking, BookingService $service)
     {
         $this->authorizeOwner($booking);
 
@@ -37,9 +38,7 @@ class BookingController extends Controller
             'owner_response' => 'nullable|string|max:2000',
         ]);
 
-        abort_unless($booking->status === 'pending', 422, 'This booking has already been processed.');
-
-        $booking->update($validated);
+        $service->review($booking, $request->user(), $validated);
 
         return back()->with('success', 'Booking request updated.');
     }

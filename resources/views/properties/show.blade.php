@@ -81,7 +81,7 @@
                     </button>
                 </form>
             @else
-                <a href="{{ route('login') }}"
+                <a href="{{ route('login', ['property' => $property->slug]) }}"
                    class="border border-[#deded5] px-5 py-3 text-sm font-semibold inline-flex items-center gap-2 hover:border-[#1c6b50]">
                     <x-rentio-icon name="heart" />
                     Save Property
@@ -303,7 +303,13 @@
         </div>
 
         {{-- Booking Panel --}}
-        <aside>
+        <aside x-data="bookingPlanner({{ Illuminate\Support\Js::from([
+            'today' => today()->toDateString(),
+            'ranges' => $bookedDates,
+            'url' => route('properties.quote', $property->slug),
+            'checkIn' => old('check_in', ''),
+            'checkOut' => old('check_out', ''),
+        ]) }})">
             <div class="bg-white border border-[#e5e3d9] p-6 sticky top-6">
 
                 <p class="text-xs font-bold tracking-widest text-[#a27651] uppercase">
@@ -320,6 +326,12 @@
 
                 <div class="border-t border-[#eeece5] my-6"></div>
 
+                @if ($errors->any())
+                    <div class="mb-4 border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+                        @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+                    </div>
+                @endif
+
                 <h3 class="text-lg font-bold text-[#29382e]">
                     Interested in this property?
                 </h3>
@@ -328,6 +340,54 @@
                     Send a booking request or contact the owner to learn more.
                 </p>
 
+                <section class="mt-6 border-t border-[#eeece5] pt-5" aria-label="Availability calendar">
+                    <h3 class="font-semibold text-[#285B43]">Availability</h3>
+                    <p class="mt-2 text-xs leading-5 text-[#777c72]">Choose check-in and check-out dates. Booked nights are shaded. Check-out is exclusive.</p>
+                    <div class="mt-4 flex items-center justify-between">
+                        <button type="button" @click="shiftMonth(-1)" class="border border-[#deded5] px-3 py-2" aria-label="Previous month">←</button>
+                        <p class="text-sm font-semibold" x-text="monthLabel" aria-live="polite"></p>
+                        <button type="button" @click="shiftMonth(1)" class="border border-[#deded5] px-3 py-2" aria-label="Next month">→</button>
+                    </div>
+                    <div class="mt-3 grid grid-cols-7 gap-1 text-center text-xs" aria-hidden="true">
+                        @foreach (['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as $day)<span>{{ $day }}</span>@endforeach
+                    </div>
+                    <div class="mt-1 grid grid-cols-7 gap-1">
+                        <template x-for="day in days" :key="day.iso">
+                            <button type="button" @click="choose(day.iso)"
+                                :disabled="isPast(day.iso) || (isBooked(day.iso) && (!checkIn || Boolean(checkOut)))"
+                                :aria-label="day.label + (isBooked(day.iso) ? ' — booked' : '')"
+                                :aria-pressed="Boolean(selected(day.iso))"
+                                :class="selected(day.iso) ? 'bg-[#285B43] text-white' : (isBooked(day.iso) ? 'bg-[#eee5df] text-[#8a4e3c]' : 'bg-[#F7F5F0] text-[#354238]')"
+                                :style="!day.inMonth || isPast(day.iso) ? 'opacity:0.4' : ''"
+                                class="min-h-9 text-xs disabled:cursor-not-allowed" x-text="day.number"></button>
+                        </template>
+                    </div>
+                    @guest
+                    <div class="mt-4 grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="preview-check-in" class="text-xs font-semibold">Check-in</label>
+                            <input id="preview-check-in" type="date" x-model="checkIn" @change="loadQuote()" min="{{ today()->toDateString() }}" class="mt-2 w-full min-w-0 border border-[#deded5] px-2 py-3 text-sm">
+                        </div>
+                        <div>
+                            <label for="preview-check-out" class="text-xs font-semibold">Check-out</label>
+                            <input id="preview-check-out" type="date" x-model="checkOut" @change="loadQuote()" :min="earliestCheckout" class="mt-2 w-full min-w-0 border border-[#deded5] px-2 py-3 text-sm">
+                        </div>
+                    </div>
+                    @endguest
+                    <p x-show="loading" x-cloak class="mt-4 text-sm text-[#285B43]" role="status">Calculating price…</p>
+                    <p x-show="error" x-cloak x-text="error" class="mt-4 text-sm text-red-700" role="alert"></p>
+                    <div x-show="quote" x-cloak class="mt-4 space-y-2 border border-[#E5E5DD] bg-[#F7F5F0] p-4 text-sm" aria-live="polite">
+                        <p class="font-semibold">Price preview</p>
+                        <p><span x-text="quote?.days"></span> nights · <span x-text="quote?.periods"></span> billing periods</p>
+                        <p>Rent <strong class="float-right" x-text="money(quote?.rent || 0)"></strong></p>
+                        <p>Refundable deposit <strong class="float-right" x-text="money(quote?.security_deposit || 0)"></strong></p>
+                        <p class="border-t border-[#deded5] pt-2">Rent + deposit <strong class="float-right" x-text="money(quote?.rent_and_deposit || 0)"></strong></p>
+                        <p>Advance rent credit <strong class="float-right" x-text="money(quote?.advance_rent || 0)"></strong></p>
+                        <p class="text-xs leading-5 text-[#777c72]">Weekly rent bills in 7-day blocks and monthly rent in 30-day blocks. Advance rent is credited toward the rent total. The landlord confirms payment arrangements after approval.</p>
+                    </div>
+                    <noscript><p class="mt-3 text-sm">Enable JavaScript for the interactive calendar and price preview. Dates are also validated when submitting a booking request.</p></noscript>
+                </section>
+
                 @auth
                     <form action="{{ route('bookings.store', $property->id) }}"
                           method="POST"
@@ -335,35 +395,32 @@
                         @csrf
 
                         <div>
-                            <label class="block text-xs font-bold text-[#555d53] mb-2">
-                                CHECK-IN
-                            </label>
+                            <label for="check_in" class="block text-xs font-bold text-[#555d53] mb-2">CHECK-IN</label>
                             <input type="date"
-                                   name="check_in"
+                                   id="check_in"
+                                   x-model="checkIn" @change="loadQuote()" name="check_in" value="{{ old('check_in') }}"
                                    min="{{ now()->toDateString() }}"
                                    required
                                    class="w-full border border-[#deded5] px-3 py-3 text-sm">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-[#555d53] mb-2">
-                                CHECK-OUT
-                            </label>
+                            <label for="check_out" class="block text-xs font-bold text-[#555d53] mb-2">CHECK-OUT</label>
                             <input type="date"
-                                   name="check_out"
+                                   id="check_out"
+                                   x-model="checkOut" @change="loadQuote()" :min="earliestCheckout" name="check_out" value="{{ old('check_out') }}"
                                    min="{{ now()->addDay()->toDateString() }}"
                                    required
                                    class="w-full border border-[#deded5] px-3 py-3 text-sm">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-[#555d53] mb-2">
-                                NUMBER OF GUESTS
-                            </label>
+                            <label for="guests" class="block text-xs font-bold text-[#555d53] mb-2">NUMBER OF GUESTS</label>
                             <input type="number"
+                                   id="guests"
                                    name="guests"
                                    min="1"
-                                   value="1"
+                                   value="{{ old('guests', 1) }}"
                                    required
                                    class="w-full border border-[#deded5] px-3 py-3 text-sm">
                         </div>
@@ -379,7 +436,7 @@
                         </div>
 
                         <button type="submit"
-                                class="w-full bg-[#1c6b50] text-white py-3.5 font-bold hover:bg-[#154d3b] transition">
+                                :disabled="!canSubmit" class="w-full bg-[#1c6b50] text-white py-3.5 font-bold hover:bg-[#154d3b] transition disabled:opacity-50">
                             Request Booking
                         </button>
                     </form>
@@ -414,7 +471,7 @@
 
                 @else
                     <div class="mt-6">
-                        <a href="{{ route('login') }}"
+                        <a href="{{ route('login', ['property' => $property->slug]) }}"
                            class="block text-center bg-[#1c6b50] text-white py-3.5 font-bold hover:bg-[#154d3b]">
                             Log in to Book
                         </a>

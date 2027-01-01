@@ -16,6 +16,7 @@ class Inquiry extends Model
         'subject',
         'message',
         'status',
+        'response',
     ];
 
     public function user(): BelongsTo

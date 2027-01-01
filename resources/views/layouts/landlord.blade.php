@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'Landlord Dashboard | Rentio')</title>
-
+     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -281,6 +281,8 @@
                     @yield('page_heading', 'Dashboard')
                 </p>
             </div>
+
+            <x-notification-link />
 
             <div class="topbar-user">
                 <div class="user-avatar">

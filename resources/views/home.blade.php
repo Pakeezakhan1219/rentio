@@ -77,7 +77,7 @@
                 </div>
             </div>
 
-            <div class="absolute -bottom-5 -left-5 hidden h-24 w-24 bg-[#285B43] sm:block"></div>
+           
         </div>
     </div>
 </section>

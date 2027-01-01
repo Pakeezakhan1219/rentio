@@ -8,11 +8,11 @@
     $details = [];
 
     if ($property->bedrooms) {
-        $details[] = $property->bedrooms . ' Beds';
+        $details[] = trans_choice(':count Bed|:count Beds', $property->bedrooms);
     }
 
     if ($property->bathrooms) {
-        $details[] = $property->bathrooms . ' Baths';
+        $details[] = trans_choice(':count Bath|:count Baths', $property->bathrooms);
     }
 
     if ($property->area_size) {
@@ -85,15 +85,15 @@
                 <p class="text-xl font-extrabold text-[#1c6b50] mt-1">
                     Rs. {{ number_format((float) $property->price) }}
                     <span class="text-xs font-medium text-[#777c72]">
-                        /
-                        {{ match ($property->rental_type) {
+                        
+                      {{ match ($property->rental_type) {
                             'daily' => 'day',
                             'weekly' => 'week',
                             'monthly' => 'month',
                             default => $property->rental_type,
-                        } }}
-                        ?: $property->rental_type }}
+                        } }} 
                     </span>
+
                 </p>
             </div>
 

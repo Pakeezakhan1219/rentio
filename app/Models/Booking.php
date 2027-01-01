@@ -31,6 +31,12 @@ class Booking extends Model
         ];
     }
 
+    public function scopeOverlapping($query, string $checkIn, string $checkOut)
+    {
+        return $query->whereDate('check_in', '<', $checkOut)
+            ->whereDate('check_out', '>', $checkIn);
+    }
+
     // Tenant who made the booking
     public function user(): BelongsTo
     {

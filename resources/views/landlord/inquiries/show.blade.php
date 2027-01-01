@@ -100,6 +100,18 @@
         </div>
     </div>
 
+    <div class="mt-5 rounded-xl border border-[#E8E6DC] bg-white p-6">
+        <h2 class="font-serif text-xl text-[#252923]">Reply to this inquiry</h2>
+        <form method="POST" action="{{ route('landlord.inquiries.update', $inquiry) }}" class="mt-4 space-y-4">
+            @csrf
+            @method('PATCH')
+            <label for="response" class="block text-sm font-semibold text-[#285B43]">Your message</label>
+            <textarea id="response" name="response" rows="5" required maxlength="2000"
+                class="w-full rounded-lg border border-[#DDE1D9] bg-[#FAFAF7] p-4">{{ old('response', $inquiry->response) }}</textarea>
+            <button class="bg-[#285B43] px-6 py-3 font-semibold text-white hover:bg-[#1D4633]">Send reply</button>
+        </form>
+    </div>
+
     {{-- Existing Reply --}}
     <div class="mt-5 rounded-xl border border-[#E8E6DC] bg-white p-6">
         <h2 class="font-serif text-xl text-[#252923]">

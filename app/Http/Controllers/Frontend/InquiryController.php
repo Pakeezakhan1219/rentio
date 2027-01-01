@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Inquiry;
+use App\Notifications\RentalActivity;
+use Illuminate\Support\Facades\DB;
 use App\Models\Property;
 use Illuminate\Http\Request;
 
@@ -29,12 +31,18 @@ class InquiryController extends Controller
             'message' => 'required|string|max:2000',
         ]);
 
-        Inquiry::create([
-            'property_id' => $property->id,
-            'user_id' => auth()->id(),
-            'subject' => $validated['subject'] ?? null,
-            'message' => $validated['message'],
-        ]);
+        DB::transaction(function () use ($property, $validated) {
+            $inquiry = Inquiry::create([
+                'property_id' => $property->id,
+                'user_id' => auth()->id(),
+                'subject' => $validated['subject'] ?? null,
+                'message' => $validated['message'],
+            ]);
+            $property->user->notify(new RentalActivity(
+                'New inquiry about '.$property->title.'.',
+                route('landlord.inquiries.show', $inquiry),
+            ));
+        });
 
         return back()->with('success', 'Your inquiry has been sent.');
     }

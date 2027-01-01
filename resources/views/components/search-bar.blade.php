@@ -16,7 +16,7 @@
             <input type="text"
                    id="search"
                    name="search"
-                   value="{{ request('search') }}"
+                   value="{{ old('search', request('search')) }}"
                    placeholder="Search by property or area"
                    class="w-full border border-[#deded5] bg-[#fafaf7] px-4 py-3 text-sm focus:ring-1 focus:ring-[#1c6b50] focus:border-[#1c6b50]">
         </div>
@@ -35,7 +35,7 @@
 
                 @foreach($cities as $city)
                     <option value="{{ $city }}"
-                        @selected(request('city') === $city)>
+                        @selected(old('city', request('city')) === $city)>
                         {{ $city }}
                     </option>
                 @endforeach
@@ -62,7 +62,7 @@
                     @endphp
 
                     <option value="{{ $value }}"
-                        @selected(request('property_type') === $value)>
+                        @selected(old('property_type', request('property_type')) === $value)>
                         {{ $label }}
                     </option>
                 @endforeach
@@ -82,15 +82,15 @@
 
                 <option value="">Any Period</option>
 
-                <option value="daily" @selected(request('rental_type') === 'daily')>
+                <option value="daily" @selected(old('rental_type', request('rental_type')) === 'daily')>
                     Daily
                 </option>
 
-                <option value="weekly" @selected(request('rental_type') === 'weekly')>
+                <option value="weekly" @selected(old('rental_type', request('rental_type')) === 'weekly')>
                     Weekly
                 </option>
 
-                <option value="monthly" @selected(request('rental_type') === 'monthly')>
+                <option value="monthly" @selected(old('rental_type', request('rental_type')) === 'monthly')>
                     Monthly
                 </option>
 
@@ -98,6 +98,12 @@
         </div>
 
     </div>
+
+    @if ($errors->any())
+        <div class="mt-4 border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+            @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
+        </div>
+    @endif
 
     {{-- Price Range --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
@@ -111,7 +117,7 @@
                    min="0"
                    name="min_price"
                    id="min_price"
-                   value="{{ request('min_price') }}"
+                   value="{{ old('min_price', request('min_price')) }}"
                    placeholder="Minimum price"
                    class="w-full border border-[#deded5] bg-[#fafaf7] px-4 py-3 text-sm focus:ring-1 focus:ring-[#1c6b50]">
         </div>
@@ -125,12 +131,37 @@
                    min="0"
                    name="max_price"
                    id="max_price"
-                   value="{{ request('max_price') }}"
+                   value="{{ old('max_price', request('max_price')) }}"
                    placeholder="Maximum price"
                    class="w-full border border-[#deded5] bg-[#fafaf7] px-4 py-3 text-sm focus:ring-1 focus:ring-[#1c6b50]">
         </div>
 
     </div>
+
+    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+        <div>
+            <label for="bedrooms" class="mb-2 block text-xs font-bold text-[#555d53]">MINIMUM BEDROOMS</label>
+            <input id="bedrooms" name="bedrooms" type="number" min="0" max="255" value="{{ old('bedrooms', request('bedrooms')) }}"
+                placeholder="Any" class="w-full border border-[#deded5] bg-[#fafaf7] px-4 py-3 text-sm">
+        </div>
+        <div>
+            <label for="furnished" class="mb-2 block text-xs font-bold text-[#555d53]">FURNISHING</label>
+            <select id="furnished" name="furnished" class="w-full border border-[#deded5] bg-[#fafaf7] px-3 py-3 text-sm">
+                <option value="">Any</option>
+                <option value="1" @selected(old('furnished', request('furnished')) === '1')>Furnished</option>
+                <option value="0" @selected(old('furnished', request('furnished')) === '0')>Unfurnished</option>
+            </select>
+        </div>
+        <div>
+            <label for="sort" class="mb-2 block text-xs font-bold text-[#555d53]">SORT BY</label>
+            <select id="sort" name="sort" class="w-full border border-[#deded5] bg-[#fafaf7] px-3 py-3 text-sm">
+                <option value="newest" @selected(old('sort', request('sort', 'newest')) === 'newest')>Newest first</option>
+                <option value="price_asc" @selected(old('sort', request('sort')) === 'price_asc')>Price — low to high</option>
+                <option value="price_desc" @selected(old('sort', request('sort')) === 'price_desc')>Price — high to low</option>
+            </select>
+        </div>
+    </div>
+    <p class="mt-3 text-xs text-[#777c72]">Prices follow each listing's rental period. Choose a period to compare daily, weekly, or monthly rates.</p>
 
     <div class="flex flex-wrap justify-end gap-3 mt-5">
 

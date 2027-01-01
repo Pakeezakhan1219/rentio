@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>@yield('title', 'Admin Panel | Rentio')</title>
-
+<link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -299,6 +299,7 @@
 
 
         <main class="admin-content">
+            <div class="mb-5"><x-notification-link /></div>
 
             @if(session('success'))
                 <div class="mb-6 border border-green-200 bg-green-50 text-green-800 px-5 py-3 text-sm">
